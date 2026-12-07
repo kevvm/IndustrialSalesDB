@@ -8,7 +8,7 @@ Base de datos relacional y suite de consultas analíticas en SQL para una distri
 ## 2. Arquitectura y Esquema Relacional (5 Tablas en 3NF)
 - **Motor y Ejecución:** SQLite3 ejecutado mediante Node.js (`src/run_queries.js` genera y consulta `ventas_b2b.db`).
 - **Archivos SQL (`sql/`):**
-  - `sql/01_schema.sql`: Define las 5 tablas con llaves primarias/foráneas, restricciones `CHECK` e índices (`idx_ventas_fecha`, `idx_ventas_cliente`, `idx_detalle_producto`):
+  - `sql/01_schema.sql`: Define las 5 tablas con llaves primarias/foráneas, restricciones `CHECK` (incluye formato ISO de fechas con `date(x) IS x`), `UNIQUE (venta_id, producto_id)` en el detalle e índices (`idx_ventas_fecha`, `idx_ventas_estado_fecha`, `idx_ventas_cliente`, `idx_productos_categoria`, `idx_detalle_producto`):
     1. `clientes` (`cliente_id`, `nombre_empresa`, `segmento`, `ciudad`, `fecha_registro`)
     2. `categorias` (`categoria_id`, `nombre_categoria`, `descripcion`)
     3. `productos` (`producto_id`, `sku`, `nombre_producto`, `categoria_id`, `costo_unitario`, `precio_unitario`)
@@ -27,10 +27,10 @@ Base de datos relacional y suite de consultas analíticas en SQL para una distri
 4. **Control de Versiones:** No subir archivos `*.db` ni `node_modules/` (ignorados en `.gitignore`). Usar Conventional Commits en español (`feat:`, `docs:`, `fix:`).
 
 ## 4. Comandos Útiles
-- Regenerar base de datos y ejecutar las 3 consultas analíticas: `node src/run_queries.js`
+- Regenerar base de datos, validar integridad y ejecutar las 3 consultas analíticas: `npm start` (equivale a `node src/run_queries.js`)
 
 ## 5. Estado Actual y Roadmap
 - [x] Modelo relacional de 5 tablas en 3NF con índices (`sql/01_schema.sql`).
 - [x] Dataset B2B de prueba (`sql/02_seed.sql`), consultas analíticas con CTEs/Window Functions (`sql/03_queries.sql`) y ejecutor en Node.js (`src/run_queries.js`).
-- [ ] Redactar `README.md` profesional incluyendo el diagrama Entidad-Relación (Mermaid), explicación de cada consulta y resultados obtenidos.
+- [x] Redactar `README.md` profesional incluyendo el diagrama Entidad-Relación (Mermaid), explicación de cada consulta y resultados obtenidos.
 - [ ] Subir el repositorio a GitHub y enlazarlo en el CV.

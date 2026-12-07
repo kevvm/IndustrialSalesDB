@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS clientes (
     nombre_empresa TEXT NOT NULL,
     segmento TEXT NOT NULL CHECK (segmento IN ('Manufactura', 'Alimentos y Bebidas', 'Textil', 'Logística')),
     ciudad TEXT NOT NULL,
-    fecha_registro DATE NOT NULL
+    fecha_registro DATE NOT NULL CHECK (date(fecha_registro) IS fecha_registro)
 );
 
 -- 2. Tabla maestra de categorías de producto
@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS productos (
 CREATE TABLE IF NOT EXISTS ventas (
     venta_id INTEGER PRIMARY KEY AUTOINCREMENT,
     cliente_id INTEGER NOT NULL,
-    fecha_venta DATE NOT NULL,
+    fecha_venta DATE NOT NULL CHECK (date(fecha_venta) IS fecha_venta),
     canal_venta TEXT NOT NULL CHECK (canal_venta IN ('Ejecutivo Cuenta', 'Portal B2B', 'Licitación')),
     estado TEXT NOT NULL DEFAULT 'Completada' CHECK (estado IN ('Completada', 'Pendiente', 'Cancelada')),
     FOREIGN KEY (cliente_id) REFERENCES clientes(cliente_id)
@@ -45,11 +45,17 @@ CREATE TABLE IF NOT EXISTS detalle_ventas (
     cantidad INTEGER NOT NULL CHECK (cantidad > 0),
     precio_venta_aplicado REAL NOT NULL CHECK (precio_venta_aplicado > 0),
     descuento_pct REAL NOT NULL DEFAULT 0 CHECK (descuento_pct >= 0 AND descuento_pct <= 50),
+    -- Un producto aparece una sola vez por orden (las cantidades se consolidan en la línea)
+    UNIQUE (venta_id, producto_id),
     FOREIGN KEY (venta_id) REFERENCES ventas(venta_id) ON DELETE CASCADE,
     FOREIGN KEY (producto_id) REFERENCES productos(producto_id)
 );
 
--- Índices para acelerar agregaciones por fecha, cliente y producto
+-- Índices para acelerar filtros y JOINs por fecha, estado, cliente y producto.
+-- El JOIN ventas -> detalle_ventas usa venta_id: lo cubre el índice implícito
+-- de la restricción UNIQUE (venta_id, producto_id), cuya primera columna es venta_id.
 CREATE INDEX IF NOT EXISTS idx_ventas_fecha ON ventas(fecha_venta);
+CREATE INDEX IF NOT EXISTS idx_ventas_estado_fecha ON ventas(estado, fecha_venta);
 CREATE INDEX IF NOT EXISTS idx_ventas_cliente ON ventas(cliente_id);
+CREATE INDEX IF NOT EXISTS idx_productos_categoria ON productos(categoria_id);
 CREATE INDEX IF NOT EXISTS idx_detalle_producto ON detalle_ventas(producto_id);

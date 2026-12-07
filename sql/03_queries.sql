@@ -1,5 +1,6 @@
 -- ============================================================================
 -- CONSULTA 1: Ventas por período (mensual), margen bruto y crecimiento MoM
+-- Regla: solo órdenes 'Completada'; ingreso neto = cantidad * precio * (1 - desc%)
 -- ============================================================================
 WITH ventas_mensuales AS (
     SELECT
@@ -20,16 +21,20 @@ SELECT
     unidades_vendidas,
     ingresos_netos,
     margen_bruto,
-    ROUND((margen_bruto / ingresos_netos) * 100, 1) AS margen_pct,
+    ROUND(margen_bruto * 100.0 / NULLIF(ingresos_netos, 0), 1) AS margen_pct,
     ROUND(
-        ((ingresos_netos - LAG(ingresos_netos) OVER (ORDER BY periodo)) /
-        LAG(ingresos_netos) OVER (ORDER BY periodo)) * 100, 1
-    ) AS crecimiento_mom_pct
+        (ingresos_netos - LAG(ingresos_netos) OVER w) * 100.0 /
+        NULLIF(LAG(ingresos_netos) OVER w, 0), 1
+    ) AS crecimiento_mom_pct,
+    ROUND(SUM(ingresos_netos) OVER (ORDER BY periodo ROWS UNBOUNDED PRECEDING), 2) AS ingresos_acumulados
 FROM ventas_mensuales
+WINDOW w AS (ORDER BY periodo)
 ORDER BY periodo;
 
 -- ============================================================================
 -- CONSULTA 2: Ticket promedio por segmento industrial y canal de venta
+-- Anti fan-out: primero se totaliza cada orden (CTE) y luego se promedia,
+-- así el ticket no se pondera por el número de líneas de cada orden.
 -- ============================================================================
 WITH totales_por_orden AS (
     SELECT
@@ -55,7 +60,7 @@ GROUP BY segmento, canal_venta
 ORDER BY ticket_promedio DESC;
 
 -- ============================================================================
--- CONSULTA 3: Ranking de productos por ingresos y utilidad (Window Functions)
+-- CONSULTA 3: Ranking de productos por ingresos y rentabilidad (Window Functions)
 -- ============================================================================
 WITH metricas_producto AS (
     SELECT
@@ -80,6 +85,10 @@ SELECT
     unidades_vendidas,
     ingresos_netos,
     utilidad_bruta,
-    ROUND((ingresos_netos / SUM(ingresos_netos) OVER ()) * 100, 1) AS participacion_ingresos_pct
+    ROUND(utilidad_bruta * 100.0 / NULLIF(ingresos_netos, 0), 1) AS margen_pct,
+    RANK() OVER (ORDER BY utilidad_bruta DESC) AS ranking_utilidad,
+    ROUND(ingresos_netos * 100.0 / SUM(ingresos_netos) OVER (), 1) AS participacion_ingresos_pct,
+    ROUND(SUM(ingresos_netos) OVER (ORDER BY ingresos_netos DESC ROWS UNBOUNDED PRECEDING) * 100.0
+          / SUM(ingresos_netos) OVER (), 1) AS participacion_acumulada_pct
 FROM metricas_producto
 ORDER BY ranking;
